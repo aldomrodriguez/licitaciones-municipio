@@ -8,9 +8,10 @@ interface Props {
   estado: Estado;
 }
 const { tipo, estado } = Astro.props;
-// Las privadas van del borrador al resultado; solo las importadas siguen «En trámite».
+// En las privadas el llamado es optativo: se muestra solo mientras está abierto, y cerradas, solo el resultado.
+const CAMINO_PRIVADA: Partial<Record<Estado, Estado[]>> = { llamado: ['llamado', 'tramite'], tramite: ['tramite'] };
 const camino: Estado[] =
-  tipo === 'publica' ? ['llamado', 'evaluacion'] : tipo === 'privada' && estado !== 'tramite' ? [] : ['tramite'];
+  tipo === 'publica' ? ['llamado', 'evaluacion'] : tipo === 'privada' ? (CAMINO_PRIVADA[estado] ?? []) : ['tramite'];
 const cierre: Estado = ESTADOS[estado].final ? estado : 'adjudicada';
 const pasos = [...camino, cierre];
 const actual = pasos.indexOf(estado);

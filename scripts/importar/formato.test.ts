@@ -22,7 +22,7 @@ describe('leerImportacion', () => {
     const json = JSON.stringify({
       procedimientos: [
         { tipo: 'publica', numero: 1, anio: 2025, objeto: 'Bien', estado: 'llamado' },
-        { tipo: 'privada', numero: 2, anio: 2025, objeto: 'Mal', estado: 'llamado' },
+        { tipo: 'concurso', numero: 2, anio: 2025, objeto: 'Mal', estado: 'llamado' },
       ],
     });
     const { items, errores } = leerImportacion(json);

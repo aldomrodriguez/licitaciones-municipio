@@ -140,7 +140,9 @@ const todoBloqueado = [...reglas.camposModalidad].every((c) => c === 'observacio
                 ? 'Fecha en que se abrieron las ofertas.'
                 : tipo === 'publica'
                   ? 'Obligatoria y futura para abrir el llamado.'
-                  : 'Cuándo se abrieron o se abren las ofertas.')}
+                  : tipo === 'privada'
+                    ? 'Cuándo se abrieron o se abren las ofertas. Para abrir el llamado no puede haber pasado.'
+                    : 'Cuándo se abrieron o se abren las ofertas.')}
         </p>
       </div>
       <div data-solo="publica" hidden={solo(['publica'])}>
@@ -189,7 +191,7 @@ const todoBloqueado = [...reglas.camposModalidad].every((c) => c === 'observacio
       const ofertas = form.querySelector<HTMLElement>('#n-ofertas');
       if (ofertas) ofertas.textContent = `Se completa desde «${tipo.value === 'publica' ? 'En evaluación' : 'En trámite de adjudicación'}».`;
       const ayuda = form.querySelector<HTMLElement>('#fecha-ayuda');
-      if (ayuda) ayuda.textContent = tipo.value === 'publica' ? 'Obligatoria y futura para abrir el llamado.' : 'Cuándo se abrieron o se abren las ofertas.';
+      if (ayuda) ayuda.textContent = tipo.value === 'publica' ? 'Obligatoria y futura para abrir el llamado.' : `Cuándo se abrieron o se abren las ofertas.${tipo.value === 'privada' ? ' Para abrir el llamado no puede haber pasado.' : ''}`;
     });
     // Formatea los montos al salir del campo: 1234567,8 → 1.234.567,80
     for (const input of form.querySelectorAll<HTMLInputElement>('[data-monto]:not([readonly])')) {

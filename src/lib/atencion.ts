@@ -13,7 +13,7 @@ export const DIAS_BORRADOR_OLVIDADO = 30;
 export const REGLAS_ATENCION = {
   'llamado-vencido': {
     titulo: 'Llamados con la apertura vencida',
-    ayuda: 'La fecha de apertura ya pasó y siguen como «Llamado abierto». Pasalos a «En evaluación» o registrá la prórroga.',
+    ayuda: 'La fecha de apertura ya pasó y siguen como «Llamado abierto». Pasalos a «En evaluación» (las privadas, a «En trámite de adjudicación») o registrá la prórroga.',
   },
   'llamado-sin-pliego': {
     titulo: 'Llamados abiertos sin pliego',
@@ -45,7 +45,7 @@ const sumarDias = (d: Date, dias: number) => new Date(d.getTime() + dias * DIA_M
 
 /** Reglas que cumple un procedimiento. `hoy` es el día en hora argentina (AAAA-MM-DD). */
 export function reglasQueAplican(
-  p: Pick<Procedimiento, 'estado' | 'fechaApertura' | 'creadoEn'>,
+  p: Pick<Procedimiento, 'tipo' | 'estado' | 'fechaApertura' | 'creadoEn'>,
   tienePliego: boolean,
   hoy: string,
 ): ReglaAtencion[] {
@@ -53,7 +53,8 @@ export function reglasQueAplican(
   const apertura = p.fechaApertura ? diaLocal(p.fechaApertura) : null;
   if (p.estado === 'llamado') {
     if (apertura && apertura < hoy) reglas.push('llamado-vencido');
-    if (!tienePliego) reglas.push('llamado-sin-pliego');
+    // En las privadas el pliego lo reciben los invitados: no hace falta publicarlo.
+    if (!tienePliego && p.tipo !== 'privada') reglas.push('llamado-sin-pliego');
   }
   if (p.estado === 'evaluacion' && apertura && apertura > hoy) reglas.push('apertura-futura');
   if ((p.estado === 'evaluacion' || p.estado === 'tramite') && p.fechaApertura && diaLocal(sumarDias(p.fechaApertura, DIAS_DEMORA_EVALUACION)) < hoy) {

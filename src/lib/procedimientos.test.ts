@@ -17,6 +17,7 @@ import {
   quitarAdjudicacion,
   quitarDocumento,
   registrarDocumento,
+  restaurarDocumento,
   restaurarProcedimiento,
   type Actor,
   type DatosProcedimiento,
@@ -133,6 +134,22 @@ describe('ciclo completo de una licitación pública', () => {
     quitarDocumento(db, compras, oc);
     cambiarEstado(db, compras, id, 'desierta', 'No se presentaron ofertas');
     expect(detalle(db, id).estado).toBe('desierta');
+  });
+
+  it('una privada con llamado aparece entre los abiertos, sin publicar nada del resultado', () => {
+    const id = crearListo(publica({ tipo: 'privada' }));
+    const acta = registrarDocumento(db, compras, id, {
+      titulo: 'Acta', categoria: 'Acta de apertura', archivo: 'a.pdf', nombreOriginal: 'a.pdf', mime: 'application/pdf', tamano: 1, publico: true,
+    });
+    expect(() => cambiarEstado(db, compras, id, 'llamado', null)).toThrow(/posteriores a la apertura/);
+    quitarDocumento(db, compras, acta);
+    cambiarEstado(db, compras, id, 'llamado', null);
+    expect(llamadosAbiertos(db).map((p) => p.id)).toEqual([id]);
+    expect(() => restaurarDocumento(db, compras, acta)).toThrow(/llamado abierto/);
+    expect(detallePublico(db, 'privada', 2026, 7)?.documentos).toEqual([]);
+    cambiarEstado(db, compras, id, 'tramite', null);
+    restaurarDocumento(db, compras, acta);
+    expect(detallePublico(db, 'privada', 2026, 7)?.documentos).toHaveLength(1);
   });
 
   it('los adjudicatarios solo se cargan con las ofertas abiertas', () => {

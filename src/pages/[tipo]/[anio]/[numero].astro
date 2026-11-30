@@ -8,7 +8,7 @@ import descarga from '@tabler/icons/outline/download.svg?raw';
 import volver from '@tabler/icons/outline/arrow-left.svg?raw';
 import { db } from '../../../lib/db';
 import { detallePublico } from '../../../lib/procedimientos';
-import { ESTADOS, TIPOS, esTipo } from '../../../lib/estados';
+import { AVISO_SOLO_INVITADOS, ESTADOS, TIPOS, esSoloPorInvitacion, esTipo } from '../../../lib/estados';
 import { formatearFecha, formatearFechaHora, formatearMonto, formatearTamano } from '../../../lib/formato';
 import { etiquetaFormato } from '../../../lib/archivos-cliente';
 import { urlDescargaPublica } from '../../../lib/rutas';
@@ -23,6 +23,7 @@ if (!d) return Astro.rewrite('/404');
 const p = d.procedimiento;
 const nombre = `${TIPOS[p.tipo].nombre} n° ${p.numero}/${p.anio}`;
 const def = ESTADOS[d.estado];
+const soloInvitados = esSoloPorInvitacion(p.tipo, d.estado);
 const conMontoNoInformado = d.adjudicaciones.some((a) => a.monto == null);
 
 const datos: [string, string][] = [];
@@ -45,7 +46,7 @@ const jsonLd = {
 };
 ---
 
-<Publico titulo={nombre} descripcion={`${nombre}: ${p.objeto} Estado: ${def.nombre}.`} datosEstructurados={jsonLd}>
+<Publico titulo={nombre} descripcion={`${nombre}: ${p.objeto} Estado: ${def.nombre}.${soloInvitados ? ' Solo por invitación.' : ''}`} datosEstructurados={jsonLd}>
   <section class="border-b border-linea bg-papel">
     <div class="contenedor py-7 sm:py-14">
       <nav aria-label="Ubicación" class="mb-5 text-xs text-gris sm:mb-8">
@@ -75,6 +76,13 @@ const jsonLd = {
         p.motivoEstado && def.pideMotivo && (
           <p class="mt-5 max-w-[760px] rounded-md border-l-4 border-peligro bg-white px-4 py-3 text-[15px]">
             <b>{def.nombre}:</b> {p.motivoEstado}
+          </p>
+        )
+      }
+      {
+        soloInvitados && (
+          <p class="mt-5 max-w-[760px] rounded-md border-l-4 border-tinta bg-white px-4 py-3 text-[15px]">
+            <b>Solo por invitación.</b> {AVISO_SOLO_INVITADOS}
           </p>
         )
       }

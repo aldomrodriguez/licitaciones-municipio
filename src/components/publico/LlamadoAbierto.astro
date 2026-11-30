@@ -1,6 +1,6 @@
 ---
 import type { Procedimiento } from '../../lib/db/schema';
-import { TIPOS } from '../../lib/estados';
+import { AVISO_SOLO_INVITADOS, TIPOS, esSoloPorInvitacion } from '../../lib/estados';
 import { formatearMonto, partesFecha, textoCuentaRegresiva } from '../../lib/formato';
 import { urlPublica } from '../../lib/rutas';
 
@@ -10,6 +10,7 @@ interface Props {
 const { p } = Astro.props;
 const fecha = p.fechaApertura!;
 const partes = partesFecha(fecha);
+const soloInvitados = esSoloPorInvitacion(p.tipo, 'llamado');
 ---
 
 <article class="grid grid-cols-1 gap-5 border-t border-linea py-7 first:border-t-0 sm:grid-cols-[132px_1fr] sm:gap-8">
@@ -29,6 +30,13 @@ const partes = partesFecha(fecha);
     <p class="sr-only">
       Apertura: {partes.diaSemana} {partes.dia} de {partes.mes} de {partes.anio}.
     </p>
+    {
+      soloInvitados && (
+        <p class="mt-3 rounded-md border-l-4 border-tinta bg-papel px-4 py-3 text-sm leading-relaxed">
+          <b>Solo por invitación.</b> {AVISO_SOLO_INVITADOS}
+        </p>
+      )
+    }
     <dl class="cifras mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
       {
         p.presupuestoOficial != null && (
@@ -55,6 +63,6 @@ const partes = partesFecha(fecha);
         )
       }
     </dl>
-    <a href={urlPublica(p)} class="btn-secundario mt-5">Ver pliego y documentación</a>
+    <a href={urlPublica(p)} class="btn-secundario mt-5">{soloInvitados ? 'Ver información del llamado' : 'Ver pliego y documentación'}</a>
   </div>
 </article>

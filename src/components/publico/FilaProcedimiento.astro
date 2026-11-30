@@ -1,6 +1,6 @@
 ---
 import type { Procedimiento } from '../../lib/db/schema';
-import { ESTADOS, TIPOS, esEstado } from '../../lib/estados';
+import { ESTADOS, TIPOS, esEstado, esSoloPorInvitacion } from '../../lib/estados';
 import { formatearFecha, formatearMonto } from '../../lib/formato';
 import { urlPublica } from '../../lib/rutas';
 import EstadoBadge from '../ui/EstadoBadge.astro';
@@ -36,7 +36,7 @@ const estado = esEstado(p.estado) ? p.estado : 'borrador';
             p.motivoEstado
           ) : p.fechaApertura ? (
             <>
-              Apertura: {formatearFecha(p.fechaApertura)}
+              Apertura: {formatearFecha(p.fechaApertura)}{esSoloPorInvitacion(p.tipo, estado) && '. Solo por invitación'}
             </>
           ) : null
         }
