@@ -17,6 +17,9 @@ export default defineConfig({
     // Detrás del proxy de Coolify: confiar en X-Forwarded-Host solo para el dominio propio.
     allowedDomains: [{ hostname: new URL(site).hostname }],
   },
+  // Los estilos van dentro del HTML: durante un deploy conviven dos versiones de la app y, si la hoja
+  // se pide a la otra, responde 404 y la página queda sin diseño.
+  build: { inlineStylesheets: 'always' },
   vite: {
     plugins: [tailwindcss()],
     // Ningún script en línea: la Content-Security-Policy solo permite scripts del propio dominio

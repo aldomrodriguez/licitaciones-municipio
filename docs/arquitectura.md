@@ -100,6 +100,7 @@ Ningún dato de un municipio vive en el repo: todo está en `DATA_DIR`.
 
 - `Dockerfile` (multi-stage, corre como `node`), con un volumen persistente en `/data` y healthcheck en `/salud`.
 - Variable: `SITE_URL`. **Tiene que estar marcada como variable de build en Coolify**: el dominio queda fijo al compilar (canonical, sitemap y la protección CSRF del login). Si la imagen se compila con otro dominio, el login responde 403.
+- Durante un deploy conviven dos versiones de la app, y un archivo de una puede pedirse a la otra. Por eso los estilos van dentro del HTML (`build.inlineStylesheets: 'always'`) y toda respuesta de error lleva `Cache-Control: no-store` (middleware): si no, un proxy como Cloudflare guarda el 404 durante horas.
 - Scheduled task diaria: `node scripts/backup.mjs`. Los documentos se respaldan con el backup del volumen.
 - Después del primer arranque, el admin completa `/panel/configuracion`, o se corre `pnpm configurar <carpeta>` en local y se sube `data/` (incluye `data/marca`).
 - Primer administrador: variables `ADMIN_EMAIL`, `ADMIN_CLAVE` y `ADMIN_NOMBRE`. Solo actúan si la base no tiene usuarios. Borrar `ADMIN_CLAVE` después del primer arranque.
