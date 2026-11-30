@@ -25,6 +25,19 @@ test('el sitio y el panel mandan la Content-Security-Policy', async ({ page }) =
   }
 });
 
+test('un error no queda en caché y los estilos van en el HTML, para que un deploy no deje el sitio sin diseño', async ({ page }) => {
+  for (const ruta of ['/_astro/no-existe.css', '/_astro/no-existe.js', '/no-existe', '/publica/2026/99999']) {
+    const res = await page.request.get(ruta);
+    expect(res.status(), ruta).toBe(404);
+    expect(res.headers()['cache-control'], ruta).toBe('no-store');
+  }
+  for (const ruta of ['/', '/panel/login']) {
+    await page.goto(ruta);
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0);
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily), ruta).toContain('Geist');
+  }
+});
+
 test('un objeto con </script> no ejecuta nada en la ficha pública', async ({ page }) => {
   await ingresar(page);
   const anio = new Date().getFullYear();

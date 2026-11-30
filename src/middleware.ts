@@ -29,8 +29,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   const res = await next();
+  // Un error no se guarda en ninguna caché: durante un deploy, un archivo de la versión nueva puede dar
+  // 404 un momento, y un proxy como Cloudflare lo seguiría entregando durante horas.
+  if (enPanel || res.status >= 400) res.headers.set('Cache-Control', 'no-store');
   if (enPanel) {
-    res.headers.set('Cache-Control', 'no-store');
     res.headers.set('X-Robots-Tag', 'noindex');
   }
   res.headers.set('X-Content-Type-Options', 'nosniff');
