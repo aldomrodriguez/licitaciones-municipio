@@ -14,11 +14,12 @@ interface Props {
   cantidadAdjudicaciones: number;
   cantidadInvitados: number;
   cantidadDocumentosAdjudicacion: number;
+  cantidadDocumentosResultado: number;
   totalAdjudicado: number;
 }
-const { p, estado, rol, cantidadAdjudicaciones, cantidadInvitados, cantidadDocumentosAdjudicacion, totalAdjudicado } = Astro.props;
+const { p, estado, rol, cantidadAdjudicaciones, cantidadInvitados, cantidadDocumentosAdjudicacion, cantidadDocumentosResultado, totalAdjudicado } = Astro.props;
 const exceso = excesoPresupuesto(totalAdjudicado, p.presupuestoOficial);
-const datos = { tipo: p.tipo, estado, fechaApertura: p.fechaApertura, cantidadAdjudicaciones, cantidadInvitados, cantidadDocumentosAdjudicacion };
+const datos = { tipo: p.tipo, estado, fechaApertura: p.fechaApertura, cantidadAdjudicaciones, cantidadInvitados, cantidadDocumentosAdjudicacion, cantidadOfertantes: p.cantidadOfertantes, cantidadDocumentosResultado };
 const { guia } = reglasEtapa(p.tipo, estado, rol);
 const opciones = transicionesPosibles(p.tipo, estado, rol);
 const def = ESTADOS[estado];

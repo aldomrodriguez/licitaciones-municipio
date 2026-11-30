@@ -104,10 +104,11 @@ const FLUJOS: Record<Tipo, Partial<Record<Estado, readonly Estado[]>>> = {
     llamado: ['evaluacion', 'desierta', 'anulada'],
     evaluacion: ['adjudicada', 'desierta', 'fracasada', 'anulada'],
   },
-  // Las privadas se publican solo con su resultado (para que no se presente nadie sin invitación):
-  // se cargan en borrador y pasan directo al cierre. Las importadas «En trámite» siguen desde ahí.
+  // Las privadas pueden publicar el llamado, solo informativo (ofertan únicamente los invitados),
+  // y seguir «En trámite», o cargarse enteras en borrador y pasar directo al cierre.
   privada: {
-    borrador: ['adjudicada', 'desierta', 'fracasada', 'anulada'],
+    borrador: ['llamado', 'adjudicada', 'desierta', 'fracasada', 'anulada'],
+    llamado: ['tramite', 'desierta', 'anulada'],
     tramite: ['adjudicada', 'desierta', 'fracasada', 'anulada'],
   },
   concurso: {
@@ -119,7 +120,7 @@ const FLUJOS: Record<Tipo, Partial<Record<Estado, readonly Estado[]>>> = {
 /** Estados por los que pasa cada modalidad, en orden (para filtros y leyendas). */
 export const ESTADOS_POR_TIPO: Record<Tipo, readonly Estado[]> = {
   publica: ['borrador', 'llamado', 'evaluacion', 'adjudicada', 'desierta', 'fracasada', 'anulada'],
-  privada: ['borrador', 'tramite', 'adjudicada', 'desierta', 'fracasada', 'anulada'],
+  privada: ['borrador', 'llamado', 'tramite', 'adjudicada', 'desierta', 'fracasada', 'anulada'],
   concurso: ['borrador', 'tramite', 'adjudicada', 'desierta', 'fracasada', 'anulada'],
 };
 
@@ -157,6 +158,9 @@ export interface DatosValidacion {
   cantidadInvitados: number;
   /** Órdenes de compra y ampliaciones cargadas (solo tienen sentido si se adjudica). */
   cantidadDocumentosAdjudicacion: number;
+  cantidadOfertantes: number | null;
+  /** Documentos posteriores a la apertura (actas, dictámenes, decretos…). */
+  cantidadDocumentosResultado: number;
 }
 
 /** Devuelve los motivos por los que no se puede pasar a `destino` (vacío = se puede). */
@@ -186,6 +190,15 @@ export function validarTransicion(
   } else if (destino === 'llamado' && datos.fechaApertura && diaLocal(datos.fechaApertura) < diaLocal(ahora)) {
     errores.push('La fecha de apertura ya pasó: corregila antes de abrir el llamado.');
   }
+  // En el borrador de una privada se puede cargar el resultado: no tiene que publicarse con el llamado.
+  if (
+    destino === 'llamado' &&
+    (datos.cantidadAdjudicaciones > 0 || datos.cantidadOfertantes != null || datos.cantidadDocumentosResultado > 0)
+  ) {
+    errores.push(
+      'Para abrir el llamado no puede haber datos posteriores a la apertura: quitá las ofertas recibidas, los adjudicatarios y la documentación del resultado (actas, dictámenes, expediente, decretos, órdenes de compra o ampliaciones).',
+    );
+  }
   // El mínimo se exige al salir del borrador: los importados y las reaperturas no lo vuelven a pedir.
   // Anular no lo pide: se puede dejar sin efecto antes de invitar a nadie.
   const minimo = MINIMO_INVITADOS[datos.tipo];
@@ -202,6 +215,14 @@ export function validarTransicion(
     errores.push('Hay un decreto de adjudicación, una orden de compra o una ampliación cargados: sin adjudicación no corresponden. Quitalos antes de cerrar.');
   }
   return errores;
+}
+
+/** Aviso público de un llamado en el que solo ofertan los proveedores invitados. */
+export const AVISO_SOLO_INVITADOS =
+  'Solo pueden presentar ofertas los proveedores ya invitados. Este llamado se publica a título informativo: no hay inscripción abierta.';
+
+export function esSoloPorInvitacion(tipo: Tipo, estado: Estado): boolean {
+  return tipo === 'privada' && estado === 'llamado';
 }
 
 export function esVisiblePublico(estado: Estado): boolean {
@@ -222,9 +243,13 @@ export function consecuencias(
   }
   if (destino === 'llamado') {
     out.push('Aparecerá destacado en «Llamados abiertos» hasta la fecha de apertura.');
+    if (esSoloPorInvitacion(tipo, destino)) {
+      out.push('Se publica con el aviso «Solo por invitación»: únicamente ofertan los proveedores invitados y no hay inscripción abierta.');
+    }
     out.push('Después ya no se pueden cambiar el número ni el año (forman la dirección pública).');
   }
-  if (destino === 'evaluacion' && !correccion && datos.fechaApertura && diaLocal(datos.fechaApertura) > diaLocal(ahora)) {
+  const abreOfertas = destino === 'evaluacion' || (actual === 'llamado' && destino === 'tramite');
+  if (abreOfertas && !correccion && datos.fechaApertura && diaLocal(datos.fechaApertura) > diaLocal(ahora)) {
     out.push('Atención: la fecha de apertura cargada todavía no llegó. Si se adelantó, corregí la fecha.');
   }
   if (ESTADOS[destino].final) {
@@ -331,6 +356,8 @@ const DOCUMENTO_DESDE: Record<Categoria, Etapa> = {
   'Imagen': 0,
   'Otro': 0,
 };
+/** Documentos posteriores a la apertura: no corresponden con el llamado abierto. */
+export const DOCUMENTOS_RESULTADO: readonly Categoria[] = CATEGORIAS.filter((c) => DOCUMENTO_DESDE[c] >= 2);
 /** Documentos que solo existen si hubo adjudicación (pedido de Compras: el decreto también). */
 export const SOLO_ADJUDICADA: readonly Categoria[] = ['Decreto de adjudicación', 'Orden de compra / contrato', 'Ampliación'];
 
@@ -355,8 +382,8 @@ const GUIAS: Record<Tipo, Record<Etapa, string>> = {
     3: 'Procedimiento cerrado. Solo se pueden agregar observaciones y documentación (decreto, orden de compra, ampliaciones).',
   },
   privada: {
-    0: 'Cargá todo junto: datos, proveedores invitados (mínimo 5), ofertas recibidas, documentación y adjudicatarios. No se publica hasta que elijas el resultado (adjudicada, desierta, fracasada o anulada).',
-    1: '',
+    0: 'Cargá los datos y los proveedores invitados (mínimo 5). Si todavía no se abrieron las ofertas, podés abrir el llamado: se publica como «Solo por invitación». Si ya terminó, cargá también las ofertas, la documentación y los adjudicatarios, y elegí el resultado. Hasta entonces no se publica.',
+    1: 'El llamado está publicado como «Solo por invitación»: no hay inscripción abierta. Podés subir circulares y prórrogas, o mover la fecha de apertura. Después de la apertura, pasalo a «En trámite de adjudicación».',
     2: 'Cargá la cantidad de ofertas, la documentación y los adjudicatarios. Después adjudicá o cerrá el procedimiento.',
     3: 'Procedimiento cerrado. Solo se pueden agregar observaciones y documentación (decreto, orden de compra, ampliaciones).',
   },

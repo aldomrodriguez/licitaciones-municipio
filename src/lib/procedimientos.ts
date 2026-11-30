@@ -15,6 +15,7 @@ import {
   type Tipo,
 } from './db/schema';
 import {
+  DOCUMENTOS_RESULTADO,
   ESTADOS,
   TIPOS,
   esEstado,
@@ -274,7 +275,9 @@ export function cambiarEstado(db: Db, actor: Actor, id: number, destino: Estado,
         fechaApertura: p.fechaApertura,
         cantidadAdjudicaciones,
         cantidadInvitados: contarInvitados(tx, p),
-        cantidadDocumentosAdjudicacion: contarDocumentosAdjudicacion(tx, id),
+        cantidadDocumentosAdjudicacion: contarDocumentos(tx, id, SOLO_ADJUDICADA),
+        cantidadOfertantes: p.cantidadOfertantes,
+        cantidadDocumentosResultado: contarDocumentos(tx, id, DOCUMENTOS_RESULTADO),
       },
       destino,
       actor.rol,
@@ -370,7 +373,7 @@ export function quitarAdjudicacion(db: Db, actor: Actor, adjudicacionId: number)
 }
 
 /** Órdenes de compra y ampliaciones activas (fuera de la papelera). */
-function contarDocumentosAdjudicacion(tx: Tx | Db, procedimientoId: number): number {
+function contarDocumentos(tx: Tx | Db, procedimientoId: number, categorias: typeof DOCUMENTOS_RESULTADO): number {
   return (
     tx
       .select({ n: sql<number>`count(*)` })
@@ -379,7 +382,7 @@ function contarDocumentosAdjudicacion(tx: Tx | Db, procedimientoId: number): num
         and(
           eq(documentos.procedimientoId, procedimientoId),
           isNull(documentos.eliminadoEn),
-          inArray(documentos.categoria, [...SOLO_ADJUDICADA]),
+          inArray(documentos.categoria, [...categorias]),
         ),
       )
       .get()?.n ?? 0
@@ -516,7 +519,11 @@ export function restaurarDocumento(db: Db, actor: Actor, documentoId: number) {
   db.transaction((tx) => {
     const d = obtenerDocumento(tx, documentoId);
     if (!d.eliminadoEn) return;
-    obtenerActivo(tx, d.procedimientoId);
+    const p = obtenerActivo(tx, d.procedimientoId);
+    // Un documento del resultado quitado en el borrador no puede volver a verse con el llamado abierto.
+    if (estadoDe(p) === 'llamado' && (DOCUMENTOS_RESULTADO as readonly string[]).includes(d.categoria)) {
+      throw new ErrorNegocio([`«${d.categoria}» no se puede restaurar con el llamado abierto: hacelo después de la apertura.`]);
+    }
     tx.update(documentos).set({ eliminadoEn: null }).where(eq(documentos.id, documentoId)).run();
     registrar(tx, actor, d.procedimientoId, { accion: 'documento_restaurado', campo: d.categoria, valorNuevo: d.titulo });
     tocar(tx, d.procedimientoId);

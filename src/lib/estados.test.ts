@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { categoriasNoDisponibles, consecuencias, reglasEtapa, transicionesPosibles, validarTransicion, type DatosValidacion } from './estados';
+import { categoriasNoDisponibles, consecuencias, esSoloPorInvitacion, reglasEtapa, transicionesPosibles, validarTransicion, type DatosValidacion } from './estados';
 
 const futuro = new Date('2099-01-01T13:00:00Z');
-const base: DatosValidacion = { tipo: 'publica', estado: 'borrador', fechaApertura: futuro, cantidadAdjudicaciones: 0, cantidadInvitados: 5, cantidadDocumentosAdjudicacion: 0 };
+const base: DatosValidacion = { tipo: 'publica', estado: 'borrador', fechaApertura: futuro, cantidadAdjudicaciones: 0, cantidadInvitados: 5, cantidadDocumentosAdjudicacion: 0, cantidadOfertantes: null, cantidadDocumentosResultado: 0 };
 
 describe('transiciones', () => {
   it('una pública no puede saltar de borrador a adjudicada', () => {
@@ -22,6 +22,28 @@ describe('transiciones', () => {
     expect(reglasEtapa('privada', 'borrador', 'compras').categorias).toContain('Ampliación');
     expect(categoriasNoDisponibles('concurso', 'borrador', 'compras')).toContain('Orden de compra / contrato');
     expect(categoriasNoDisponibles('privada', 'desierta', 'compras')).toContain('Orden de compra / contrato');
+  });
+
+  it('una privada puede abrir el llamado, solo por invitación, y sigue «En trámite»', () => {
+    const d = { ...base, tipo: 'privada' as const };
+    expect(validarTransicion(d, 'llamado', 'compras', null)).toEqual([]);
+    expect(validarTransicion({ ...d, cantidadInvitados: 4 }, 'llamado', 'compras', null)).toHaveLength(1);
+    expect(validarTransicion({ ...d, fechaApertura: null }, 'llamado', 'compras', null)).toHaveLength(1);
+    expect(consecuencias(d, 'llamado', false).join(' ')).toContain('Solo por invitación');
+    expect(consecuencias(base, 'llamado', false).join(' ')).not.toContain('Solo por invitación');
+    expect(transicionesPosibles('privada', 'llamado', 'compras').map((t) => t.destino)).toEqual(['tramite', 'desierta', 'anulada']);
+    expect(consecuencias({ ...d, estado: 'llamado' }, 'tramite', false).join(' ')).toContain('todavía no llegó');
+    expect(reglasEtapa('privada', 'llamado', 'compras')).toMatchObject({ adjudicatarios: false });
+    expect(esSoloPorInvitacion('privada', 'llamado')).toBe(true);
+    expect(esSoloPorInvitacion('publica', 'llamado')).toBe(false);
+    expect(esSoloPorInvitacion('privada', 'adjudicada')).toBe(false);
+  });
+
+  it('no se abre el llamado de una privada con datos del resultado cargados', () => {
+    const d = { ...base, tipo: 'privada' as const };
+    for (const extra of [{ cantidadAdjudicaciones: 1 }, { cantidadOfertantes: 0 }, { cantidadOfertantes: 3 }, { cantidadDocumentosResultado: 1 }]) {
+      expect(validarTransicion({ ...d, ...extra }, 'llamado', 'compras', null).join(' ')).toContain('datos posteriores a la apertura');
+    }
   });
 
   it('con una orden de compra cargada solo se cierra adjudicando', () => {
@@ -99,7 +121,7 @@ describe('mínimo legal de invitados', () => {
     expect(validarTransicion(reabierta, 'desierta', 'compras', 'Sin ofertas')).toEqual([]);
   });
 
-  it('una privada nueva no pasa por «En trámite»: se publica con el resultado', () => {
+  it('una privada no pasa del borrador a «En trámite»: abre el llamado o se publica con el resultado', () => {
     expect(transicionesPosibles('privada', 'borrador', 'compras').map((t) => t.destino)).not.toContain('tramite');
   });
 });

@@ -4,7 +4,7 @@ import { desdeFechaInput } from './formato';
 
 const HOY = '2026-11-03';
 const dia = (v: string) => desdeFechaInput(v)!;
-const p = (estado: string, apertura: string | null, creado = '2026-11-01') => ({ estado, fechaApertura: apertura ? dia(apertura) : null, creadoEn: dia(creado) });
+const p = (estado: string, apertura: string | null, creado = '2026-11-01', tipo: 'publica' | 'privada' = 'publica') => ({ tipo, estado, fechaApertura: apertura ? dia(apertura) : null, creadoEn: dia(creado) });
 
 describe('reglasQueAplican', () => {
   it('un llamado sigue en regla hasta el mismo día de la apertura', () => {
@@ -14,6 +14,8 @@ describe('reglasQueAplican', () => {
 
   it('un llamado sin pliego se marca', () => {
     expect(reglasQueAplican(p('llamado', '2026-12-01'), false, HOY)).toEqual(['llamado-sin-pliego']);
+    // En una privada el pliego lo reciben los invitados.
+    expect(reglasQueAplican(p('llamado', '2026-12-01', '2026-11-01', 'privada'), false, HOY)).toEqual([]);
   });
 
   it('en evaluación con la apertura futura es una inconsistencia', () => {
