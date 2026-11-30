@@ -85,7 +85,7 @@ test('privada: el llamado abierto se publica solo por invitación', async ({ pag
   // En la portada y en la ficha queda claro que no hay inscripción abierta.
   await page.goto('/');
   const llamado = page.getByRole('region', { name: 'Llamados abiertos' }).getByRole('article').filter({ hasText: objeto });
-  await expect(llamado).toContainText('no hay inscripción abierta');
+  await expect(llamado).toContainText('Solo por invitación, sin inscripción abierta');
   await expect(llamado.getByRole('link', { name: 'Ver pliego y documentación' })).toHaveCount(0);
   await llamado.getByRole('link', { name: 'Ver información del llamado' }).click();
   await expect(page.getByText('Solo por invitación.', { exact: true })).toBeVisible();
