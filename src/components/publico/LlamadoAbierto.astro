@@ -1,6 +1,13 @@
 ---
+/**
+ * Llamado abierto de la portada. En el celular la fecha va al lado del número y el resto usa todo
+ * el ancho; desde `sm` la fecha es una columna, y desde `lg` el enlace pasa a la derecha.
+ */
 import type { Procedimiento } from '../../lib/db/schema';
-import { AVISO_SOLO_INVITADOS, TIPOS, esSoloPorInvitacion } from '../../lib/estados';
+import Icono from '../ui/Icono.astro';
+import candado from '@tabler/icons/outline/lock.svg?raw';
+import flecha from '@tabler/icons/outline/arrow-right.svg?raw';
+import { TIPOS, esSoloPorInvitacion } from '../../lib/estados';
 import { formatearMonto, partesFecha, textoCuentaRegresiva } from '../../lib/formato';
 import { urlPublica } from '../../lib/rutas';
 
@@ -11,58 +18,59 @@ const { p } = Astro.props;
 const fecha = p.fechaApertura!;
 const partes = partesFecha(fecha);
 const soloInvitados = esSoloPorInvitacion(p.tipo, 'llamado');
+
+const datos: [string, string][] = [];
+if (p.presupuestoOficial != null) datos.push(['Presupuesto oficial', formatearMonto(p.presupuestoOficial)]);
+if (p.valorPliego != null) datos.push(['Valor del pliego', formatearMonto(p.valorPliego)]);
+if (p.lugarApertura) datos.push(['Lugar de apertura', p.lugarApertura]);
 ---
 
-<article class="grid grid-cols-1 gap-5 border-t border-linea py-7 first:border-t-0 sm:grid-cols-[132px_1fr] sm:gap-8">
-  <div class="flex items-center gap-4 sm:block" aria-hidden="true">
-    <div class="w-[104px] overflow-hidden rounded-lg border-2 border-tinta text-center sm:w-full">
-      <div class="bg-tinta py-1 text-xs font-bold text-white capitalize">{partes.mes}</div>
-      <div class="cifras py-1 text-[56px] leading-none font-extrabold tracking-tight">{partes.dia}</div>
-      <div class="border-t border-linea py-1 text-sm font-semibold capitalize">{partes.diaSemana}</div>
-    </div>
-    <p class="text-sm font-semibold text-marca sm:mt-3">{textoCuentaRegresiva(fecha)}</p>
+<article
+  class="grid grid-cols-[72px_minmax(0,1fr)] gap-x-4 border-t border-linea py-4 first:border-t-0 sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:py-5 lg:grid-cols-[72px_minmax(0,1fr)_auto]"
+>
+  <div class="self-start overflow-hidden rounded-lg border border-tinta text-center sm:row-span-2" aria-hidden="true">
+    <div class="bg-tinta py-0.5 text-xs font-semibold text-white capitalize">{partes.mes}</div>
+    <div class="cifras pt-1 text-[32px] leading-none font-extrabold tracking-tight">{partes.dia}</div>
+    <div class="pb-1 text-xs text-gris capitalize">{partes.diaSemana}</div>
   </div>
-  <div>
-    <p class="text-sm font-semibold text-gris">{TIPOS[p.tipo].nombre} n° {p.numero}/{p.anio}</p>
-    <h3 class="mt-1 text-xl leading-snug font-bold tracking-tight text-balance sm:text-2xl">
+  <div class="flex flex-col justify-center gap-x-4 gap-y-0.5 text-sm font-semibold sm:flex-row sm:flex-wrap sm:justify-start">
+    <p class="text-gris">{TIPOS[p.tipo].nombre} <span class="whitespace-nowrap">n° {p.numero}/{p.anio}</span></p>
+    <p class="text-marca">
+      <span class="sr-only">Apertura: {partes.diaSemana} {partes.dia} de {partes.mes} de {partes.anio}.</span>
+      {textoCuentaRegresiva(fecha)}
+    </p>
+  </div>
+  <div class="col-span-2 mt-3 min-w-0 sm:col-span-1 sm:col-start-2 sm:mt-1">
+    <h3 class="text-base leading-snug font-bold tracking-tight wrap-break-word sm:text-lg">
       <a href={urlPublica(p)} class="hover:text-marca hover:underline">{p.objeto}</a>
     </h3>
-    <p class="sr-only">
-      Apertura: {partes.diaSemana} {partes.dia} de {partes.mes} de {partes.anio}.
-    </p>
-    {
-      soloInvitados && (
-        <p class="mt-3 rounded-md border-l-4 border-tinta bg-papel px-4 py-3 text-sm leading-relaxed">
-          <b>Solo por invitación.</b> {AVISO_SOLO_INVITADOS}
-        </p>
-      )
-    }
-    <dl class="cifras mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+    <div class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm empty:hidden">
       {
-        p.presupuestoOficial != null && (
-          <div>
-            <dt class="text-gris">Presupuesto oficial</dt>
-            <dd class="font-semibold">{formatearMonto(p.presupuestoOficial)}</dd>
-          </div>
+        soloInvitados && (
+          <p class="flex items-center gap-1.5 font-semibold">
+            <Icono svg={candado} tamano={16} /> Solo por invitación, sin inscripción abierta
+          </p>
         )
       }
       {
-        p.valorPliego != null && (
-          <div>
-            <dt class="text-gris">Valor del pliego</dt>
-            <dd class="font-semibold">{formatearMonto(p.valorPliego)}</dd>
-          </div>
+        datos.length > 0 && (
+          <dl class="cifras flex min-w-0 flex-wrap gap-x-6 gap-y-1">
+            {datos.map(([dato, valor]) => (
+              <div class="min-w-0">
+                <dt class="inline text-gris">{dato}: </dt>
+                <dd class="inline font-semibold">{valor}</dd>
+              </div>
+            ))}
+          </dl>
         )
       }
-      {
-        p.lugarApertura && (
-          <div>
-            <dt class="text-gris">Lugar de apertura</dt>
-            <dd class="font-semibold">{p.lugarApertura}</dd>
-          </div>
-        )
-      }
-    </dl>
-    <a href={urlPublica(p)} class="btn-secundario mt-5">{soloInvitados ? 'Ver información del llamado' : 'Ver pliego y documentación'}</a>
+    </div>
   </div>
+  <a
+    href={urlPublica(p)}
+    class="col-span-2 mt-1 -mb-2 inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-semibold text-marca hover:underline sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:my-0 lg:self-center"
+  >
+    <span>{soloInvitados ? 'Ver información del llamado' : 'Ver pliego y documentación'}<span class="sr-only"> de la {TIPOS[p.tipo].nombre} n° {p.numero}/{p.anio}</span></span>
+    <Icono svg={flecha} tamano={16} />
+  </a>
 </article>
