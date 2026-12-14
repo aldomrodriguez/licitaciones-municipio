@@ -148,6 +148,13 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   compras: 'Compras',
 };
 
+/** Qué agrega cada rol, para la ayuda del desplegable y las confirmaciones. */
+export const DESCRIPCION_ROL: Record<Rol, string> = {
+  admin: 'Todo lo del director, y además gestiona usuarios y la configuración del sitio.',
+  director: 'Todo lo de Compras, y además reabre procedimientos cerrados, corrige número y año publicados y elimina definitivamente desde la papelera.',
+  compras: 'Carga, edita y mueve procedimientos por el circuito normal.',
+};
+
 /** Puede corregir lo ya publicado o cerrado: reabrir, cambiar número y año, eliminar definitivo. */
 export function puedeCorregir(rol: Rol): boolean {
   return rol === 'admin' || rol === 'director';

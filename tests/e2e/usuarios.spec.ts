@@ -45,14 +45,22 @@ test('el admin cambia el rol desde la tabla; el director corrige procedimientos 
   expect(alta.ok()).toBe(true);
   const [, clave] = (await alta.json()) as [unknown, string];
 
-  // Cambio de rol con confirmación, visible en la tabla y en el registro.
+  // Tuerca → diálogo de edición → rol en el desplegable propio → confirmación con el cambio.
   await page.goto('/panel/usuarios');
-  const fila = page.getByRole('row').filter({ hasText: email });
-  await fila.getByRole('button', { name: 'Pasar a Director de Compras' }).click();
+  await page.getByRole('button', { name: 'Editar a Dora Directora' }).click();
+  const editar = page.getByRole('dialog', { name: 'Editar usuario' });
+  await expect(editar).toBeVisible();
+  await expect(editar.locator('select')).toBeHidden();
+  await editar.getByRole('combobox', { name: 'Rol' }).click();
+  await editar.getByRole('option', { name: 'Director de Compras' }).click();
+  await expect(editar.getByText('reabre procedimientos cerrados')).toBeVisible();
+  await editar.getByRole('button', { name: 'Guardar rol' }).click();
   const dialogo = page.locator('#dlg-confirmar');
-  await expect(dialogo).toContainText('reabrir procedimientos cerrados');
+  await expect(dialogo).toContainText('Compras');
+  await expect(dialogo).toContainText('Director de Compras');
   await dialogo.locator('#dlg-ok').click();
   await expect(page.getByText('Rol actualizado.')).toBeVisible();
+  const fila = page.getByRole('row').filter({ hasText: email });
   await expect(fila.getByRole('cell', { name: 'Director de Compras', exact: true })).toBeVisible();
   await expect(page.getByText('Compras → Director de Compras')).toBeVisible();
 

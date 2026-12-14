@@ -93,6 +93,7 @@ El ancho de referencia es **320 px** (el iPhone más angosto); se prueba tambié
 - Navegación en **barra lateral** (`components/panel/NavPanel.astro`): fija desde `lg`, y en pantallas chicas un `<dialog>` modal que se abre con el botón de menú. Las secciones de administración solo aparecen para admin.
 
 - **Toda acción lleva confirmación**: estado, guardar (muestra el diff), subir (lista de archivos), quitar, papelera, restaurar, eliminar definitivo (hay que tipear el número), usuarios y salir sin guardar.
+- Las acciones sobre un registro de una tabla no van como botones sueltos en la fila: una tuerca abre un `<dialog>` que las agrupa, cada una con su confirmación (ver `EditarUsuario.astro`). El `<dialog>` va **fuera** de la tabla: dentro de un contenedor con scroll, al abrirse lo desplaza.
 - Se usa `<form data-accion="..." data-titulo=... data-detalle=...>`, que maneja `src/scripts/formularios.ts`, o `confirmar()` de `src/scripts/confirmar.ts`. **Nunca** `confirm()` ni `alert()`.
 - El `beforeunload` nativo está desactivado en dev: las recargas automáticas lo disparan y traban las pruebas automatizadas del navegador.
 

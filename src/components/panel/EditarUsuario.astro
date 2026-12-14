@@ -1,0 +1,130 @@
+---
+/**
+ * Diálogo «Editar usuario» de /panel/usuarios (solo admin), con su botón de tuerca
+ * (`BotonEditarUsuario`). Agrupa el rol, la contraseña y la baja; cada acción pasa por su
+ * confirmación (`<form data-accion>`). Va fuera de la tabla: dentro de un contenedor con
+ * scroll, al abrirse lo desplaza. Abre con `commandfor`; el script cubre a los navegadores
+ * que no lo soportan y cierra al tocar el fondo.
+ */
+import type { Usuario } from '../../lib/db/schema';
+import { DESCRIPCION_ROL, NOMBRE_ROL, ROLES } from '../../lib/estados';
+import Icono from '../ui/Icono.astro';
+import cerrar from '@tabler/icons/outline/x.svg?raw';
+import llave from '@tabler/icons/outline/key.svg?raw';
+import baja from '@tabler/icons/outline/user-off.svg?raw';
+import alta from '@tabler/icons/outline/user-check.svg?raw';
+
+interface Props {
+  usuario: Pick<Usuario, 'id' | 'nombre' | 'email' | 'rol' | 'activo'>;
+}
+
+const { usuario: u } = Astro.props;
+// Mismo id que usa BotonEditarUsuario.astro.
+const id = `dlg-usuario-${u.id}`;
+---
+
+<dialog
+  id={id}
+  aria-labelledby={`${id}-titulo`}
+  data-dialogo-usuario
+  class="m-auto w-[min(480px,calc(100%-32px))] overflow-visible rounded-xl bg-white p-0 text-left text-tinta shadow-2xl backdrop:bg-tinta/40 open:animate-[aparecer_.16s_ease-out]"
+>
+  <div class="flex items-start justify-between gap-4 border-b border-linea px-6 pt-6 pb-4">
+    <div class="min-w-0">
+      <h2 id={`${id}-titulo`} class="text-lg leading-snug font-bold">Editar usuario</h2>
+      <p class="mt-0.5 truncate text-sm text-gris">{u.nombre} · {u.email}</p>
+    </div>
+    <button type="button" commandfor={id} command="close" data-cerrar-usuario class="btn-fantasma -mt-1 -mr-2 p-2" aria-label="Cerrar">
+      <Icono svg={cerrar} tamano={20} />
+    </button>
+  </div>
+
+  <div class="divide-y divide-linea">
+    <form
+      method="post"
+      class="px-6 py-5"
+      data-accion="cambiarRolUsuario"
+      data-diff
+      data-titulo={`¿Cambiar el rol de ${u.nombre}?`}
+      data-detalle="Se cierran sus sesiones abiertas: el rol nuevo rige desde que vuelva a entrar."
+      data-boton="Cambiar rol"
+      data-exito="Rol actualizado."
+    >
+      <input type="hidden" name="usuarioId" value={u.id} />
+      <label for={`${id}-rol`} class="etiqueta">Rol</label>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div class="min-w-0 flex-1">
+          <select id={`${id}-rol`} name="rol" class="campo" data-etiqueta="Rol" data-con-ayuda-rol aria-describedby={`${id}-rol-ayuda`}>
+            {ROLES.map((r) => <option value={r} selected={r === u.rol}>{NOMBRE_ROL[r]}</option>)}
+          </select>
+          <p id={`${id}-rol-ayuda`} class="ayuda" data-ayuda-rol>{DESCRIPCION_ROL[u.rol]}</p>
+        </div>
+        <button type="submit" class="btn-primario shrink-0">Guardar rol</button>
+      </div>
+    </form>
+
+    <div class="flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h3 class="font-semibold">Contraseña</h3>
+        <p class="text-[13px] text-gris">Genera una provisoria y cierra sus sesiones.</p>
+      </div>
+      <form
+        method="post"
+        data-accion="resetearClave"
+        data-titulo={`¿Restablecer la contraseña de ${u.nombre}?`}
+        data-detalle="Se genera una contraseña nueva y se cierran sus sesiones abiertas. La anterior deja de funcionar."
+        data-boton="Generar contraseña nueva"
+      >
+        <input type="hidden" name="usuarioId" value={u.id} />
+        <button type="submit" class="btn-secundario inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap sm:w-auto">
+          <Icono svg={llave} tamano={18} />
+          Restablecer
+        </button>
+      </form>
+    </div>
+
+    <div class="flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h3 class="font-semibold">Acceso al panel</h3>
+        <p class="text-[13px] text-gris">{u.activo ? 'Lo que cargó sigue en el historial con su nombre.' : 'Está dado de baja: no puede entrar.'}</p>
+      </div>
+      <form
+        method="post"
+        data-accion="cambiarActivoUsuario"
+        data-titulo={u.activo ? `¿Dar de baja a ${u.nombre}?` : `¿Reactivar a ${u.nombre}?`}
+        data-detalle={u.activo ? 'No va a poder entrar al panel y se cierran sus sesiones. Lo que cargó sigue en el historial con su nombre.' : 'Va a poder volver a entrar con su contraseña actual.'}
+        data-tono={u.activo ? 'peligro' : undefined}
+        data-boton={u.activo ? 'Dar de baja' : 'Reactivar'}
+        data-exito={u.activo ? 'Usuario dado de baja.' : 'Usuario reactivado.'}
+      >
+        <input type="hidden" name="usuarioId" value={u.id} />
+        <input type="hidden" name="activo" value={u.activo ? 'no' : 'si'} />
+        <button
+          type="submit"
+          class:list={['inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap sm:w-auto', u.activo ? 'btn-peligro' : 'btn-secundario']}
+        >
+          <Icono svg={u.activo ? baja : alta} tamano={18} />
+          {u.activo ? 'Dar de baja' : 'Reactivar'}
+        </button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  // Navegadores sin Invoker Commands: abrir y cerrar a mano.
+  if (!('command' in HTMLButtonElement.prototype)) {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-abrir-usuario]')) {
+      b.addEventListener('click', () => document.querySelector<HTMLDialogElement>(`#${b.dataset.abrirUsuario}`)?.showModal());
+    }
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-cerrar-usuario]')) {
+      b.addEventListener('click', () => b.closest('dialog')?.close());
+    }
+  }
+  // Tocar el fondo (fuera de la caja) cierra.
+  for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[data-dialogo-usuario]')) {
+    d.addEventListener('click', (e) => {
+      if (e.target === d) d.close();
+    });
+  }
+</script>

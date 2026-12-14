@@ -1,0 +1,26 @@
+---
+/** Botón con tuerca de cada fila de /panel/usuarios: abre el diálogo de `EditarUsuario`. */
+import Icono from '../ui/Icono.astro';
+import tuerca from '@tabler/icons/outline/settings.svg?raw';
+
+interface Props {
+  id: number;
+  nombre: string;
+}
+
+const { id, nombre } = Astro.props;
+// Mismo id que arma EditarUsuario.astro.
+const dialogo = `dlg-usuario-${id}`;
+---
+
+<button
+  type="button"
+  commandfor={dialogo}
+  command="show-modal"
+  data-abrir-usuario={dialogo}
+  class="btn-fantasma inline-grid size-10 place-items-center p-0"
+  aria-label={`Editar a ${nombre}`}
+  title="Editar usuario"
+>
+  <Icono svg={tuerca} tamano={20} />
+</button>
