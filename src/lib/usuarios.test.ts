@@ -61,12 +61,13 @@ describe('cambio de rol', () => {
     expect(() => cambiarRol(db, admin, admin.id, 'compras')).toThrow('tu propio rol');
   });
 
-  it('cambia el rol, cierra sesiones y queda registrado; repetirlo no duplica el registro', async () => {
+  it('cambia el rol sin cerrar sus sesiones (rige en el próximo pedido) y queda registrado una sola vez', async () => {
     const clave = await crearUsuario(db, admin, { nombre: 'Ana', email: 'ana@x.gob.ar', rol: 'compras' });
     const id = (await iniciarSesion(db, 'ana@x.gob.ar', clave))!.usuario.id;
+    const { token } = (await iniciarSesion(db, 'ana@x.gob.ar', clave))!;
     cambiarRol(db, admin, id, 'director');
     cambiarRol(db, admin, id, 'director');
-    expect(sesionesDe(id)).toBe(0);
+    expect(validarSesion(db, token)?.rol).toBe('director');
     expect(db.select().from(usuarios).where(eq(usuarios.id, id)).get()?.rol).toBe('director');
     const cambios = ultimosCambiosUsuarios(db).filter((c) => c.accion === 'cambio_rol');
     expect(cambios).toHaveLength(1);

@@ -74,3 +74,23 @@ test('el footer público lleva al panel, que pide ingresar', async ({ page }) =>
   await page.locator('footer').getByRole('link', { name: 'Ingresar al panel' }).click();
   await expect(page).toHaveURL(/\/panel\/login/);
 });
+
+test('si la sesión vence con el panel abierto, la acción dice que hay que volver a ingresar (no un error 500)', async ({ page, context }) => {
+  await page.goto('/panel/login');
+  await page.getByLabel('Email').fill(ADMIN.email);
+  await page.getByLabel('Contraseña').fill(ADMIN.clave);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  await expect(page.getByRole('heading', { name: 'Procedimientos', level: 1 })).toBeVisible();
+  await page.goto('/panel/usuarios');
+  await page.getByLabel('Nombre y apellido').fill('Sesión Vencida');
+  await page.getByLabel('Email').fill(`vencida${Date.now()}@municipio.gob.ar`);
+
+  await context.clearCookies();
+  await page.getByRole('button', { name: 'Crear usuario' }).click();
+  await page.locator('#dlg-ok').click();
+  await expect(page.locator('#dlg-error')).toHaveText('Tu sesión venció. Volvé a ingresar.');
+
+  const r = await page.request.post('/_actions/crearUsuario', { multipart: { nombre: 'X', email: 'x@municipio.gob.ar', rol: 'compras' }, headers: origen });
+  expect(r.status()).toBe(401);
+  expect(await r.json()).toMatchObject({ type: 'AstroActionError', code: 'UNAUTHORIZED' });
+});

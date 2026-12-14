@@ -66,7 +66,8 @@ export function cambiarActivo(db: Db, actor: Quien, usuarioId: number, activo: b
 
 /**
  * Cambia el rol de otro usuario. El propio no: un admin que se baja de rol por error no puede volver.
- * Cierra sus sesiones para que el permiso nuevo rija desde el próximo ingreso.
+ * No cierra sus sesiones: la sesión lee el rol de la base en cada pedido, así que el rol nuevo rige
+ * desde su próximo clic, sin interrumpir lo que esté cargando.
  */
 export function cambiarRol(db: Db, actor: Quien, usuarioId: number, rol: Usuario['rol']) {
   if (usuarioId === actor.id) throw new ErrorUsuario('No podés cambiar tu propio rol.');
@@ -76,7 +77,6 @@ export function cambiarRol(db: Db, actor: Quien, usuarioId: number, rol: Usuario
     tx.update(usuarios).set({ rol }).where(eq(usuarios.id, usuarioId)).run();
     registrar(tx, actor, u, 'cambio_rol', `${NOMBRE_ROL[u.rol]} → ${NOMBRE_ROL[rol]}`);
   });
-  cerrarSesionesDe(db, usuarioId);
 }
 
 export async function resetearClave(db: Db, actor: Quien, usuarioId: number): Promise<string> {

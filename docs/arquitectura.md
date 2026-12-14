@@ -75,7 +75,7 @@ El dev server de Astro 7 corre como daemon (`pnpm astro dev stop|logs`). **Las r
   - **Compras** carga, edita y mueve procedimientos por el circuito normal.
   - **Director de Compras** además corrige lo publicado o cerrado: reabre estados finales (con motivo), cambia número y año ya publicados y elimina definitivamente desde la papelera. Todo chequeo de esos permisos usa `puedeCorregir()`, nunca `rol === 'admin'`.
   - **Administrador** además gestiona usuarios (alta, baja, contraseña y rol) y la configuración del sitio (`soloAdmin` en las acciones).
-  - Nadie cambia su propio rol, y al cambiar el de otro se cierran sus sesiones. El rol es texto sin restricción en SQLite: agregar uno no requiere migración.
+  - Nadie cambia su propio rol. Cambiar el de otro **no** cierra sus sesiones: `validarSesion()` lee el rol de la base en cada pedido, así que rige desde su próximo clic sin cortarle lo que esté cargando. El rol es texto sin restricción en SQLite: agregar uno no requiere migración.
 - Subidas: se rechaza por `Content-Length` (413) antes de leer el cuerpo; el adaptador tiene `bodySizeLimit` de 27 MB.
 - Ningún texto, ejemplo ni validación supone un dominio de email o un municipio en particular.
 
