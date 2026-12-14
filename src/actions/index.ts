@@ -6,7 +6,7 @@
 import { ActionError, defineAction, type ActionAPIContext } from 'astro:actions';
 import { z } from 'astro/zod';
 import { db } from '../lib/db';
-import { esEstado, esTipo } from '../lib/estados';
+import { esEstado, esTipo, puedeCorregir, ROLES } from '../lib/estados';
 import { desdeFechaInput, parsearMonto } from '../lib/formato';
 import { borrarArchivo } from '../lib/archivos';
 import { COOKIE_SESION } from '../lib/auth';
@@ -28,6 +28,13 @@ function actor(ctx: ActionAPIContext): P.Actor {
 function soloAdmin(ctx: ActionAPIContext): P.Actor {
   const a = actor(ctx);
   if (a.rol !== 'admin') throw new ActionError({ code: 'FORBIDDEN', message: 'Esta acción es solo para administradores.' });
+  return a;
+}
+
+/** Correcciones sobre lo publicado o cerrado (eliminar definitivo): admin o director. */
+function soloDirector(ctx: ActionAPIContext): P.Actor {
+  const a = actor(ctx);
+  if (!puedeCorregir(a.rol)) throw new ActionError({ code: 'FORBIDDEN', message: 'Esta acción es solo para administradores y directores.' });
   return a;
 }
 
@@ -246,7 +253,7 @@ export const server = {
     accept: 'form',
     input: z.object({ documentoId: id }),
     handler: async ({ documentoId }, ctx) => {
-      const archivo = ejecutar(() => P.eliminarDocumentoDefinitivo(db(), soloAdmin(ctx), documentoId));
+      const archivo = ejecutar(() => P.eliminarDocumentoDefinitivo(db(), soloDirector(ctx), documentoId));
       await borrarArchivo(archivo);
       return { ok: true };
     },
@@ -274,7 +281,7 @@ export const server = {
     accept: 'form',
     input: z.object({ id, confirmacion: z.string() }),
     handler: async ({ id: pid, confirmacion }, ctx) => {
-      const a = soloAdmin(ctx);
+      const a = soloDirector(ctx);
       const p = P.detalle(db(), pid).procedimiento;
       if (confirmacion.trim() !== `${p.numero}/${p.anio}`) {
         throw new ActionError({ code: 'BAD_REQUEST', message: `Para confirmar escribí ${p.numero}/${p.anio}.` });
@@ -292,7 +299,7 @@ export const server = {
     input: z.object({
       nombre: z.string().trim().min(3, 'Indicá nombre y apellido.').max(120),
       email: z.email('El email no es válido.').transform((v) => v.trim().toLowerCase()),
-      rol: z.enum(['admin', 'compras']),
+      rol: z.enum(ROLES),
     }),
     handler: async (datos, ctx) => {
       const a = soloAdmin(ctx);
@@ -306,6 +313,16 @@ export const server = {
     handler: async ({ usuarioId, activo }, ctx) => {
       const a = soloAdmin(ctx);
       await usuario(async () => U.cambiarActivo(db(), { id: a.id!, nombre: a.nombre }, usuarioId, activo === 'si'));
+      return { ok: true };
+    },
+  }),
+
+  cambiarRolUsuario: defineAction({
+    accept: 'form',
+    input: z.object({ usuarioId: id, rol: z.enum(ROLES) }),
+    handler: async ({ usuarioId, rol }, ctx) => {
+      const a = soloAdmin(ctx);
+      await usuario(async () => U.cambiarRol(db(), { id: a.id!, nombre: a.nombre }, usuarioId, rol));
       return { ok: true };
     },
   }),

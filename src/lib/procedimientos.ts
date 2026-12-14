@@ -21,6 +21,7 @@ import {
   esEstado,
   esVisiblePublico,
   motivoBloqueo,
+  puedeCorregir,
   reglasEtapa,
   SOLO_ADJUDICADA,
   validarTransicion,
@@ -545,9 +546,9 @@ export function cambiarVisibilidadDocumento(db: Db, actor: Actor, documentoId: n
   });
 }
 
-/** Solo admin. Devuelve el nombre del archivo para borrarlo del disco después del commit. */
+/** Solo admin o director. Devuelve el nombre del archivo para borrarlo del disco después del commit. */
 export function eliminarDocumentoDefinitivo(db: Db, actor: Actor, documentoId: number): string {
-  if (actor.rol !== 'admin') throw new ErrorNegocio(['Solo un administrador puede eliminar definitivamente.']);
+  if (!puedeCorregir(actor.rol)) throw new ErrorNegocio(['Solo un administrador o director puede eliminar definitivamente.']);
   return db.transaction((tx) => {
     const d = obtenerDocumento(tx, documentoId);
     if (!d.eliminadoEn) throw new ErrorNegocio(['Primero hay que enviar el documento a la papelera.']);
@@ -579,9 +580,9 @@ export function restaurarProcedimiento(db: Db, actor: Actor, id: number) {
   });
 }
 
-/** Solo admin. Borra el procedimiento con todo lo asociado; devuelve los archivos a borrar del disco. */
+/** Solo admin o director. Borra el procedimiento con todo lo asociado; devuelve los archivos a borrar del disco. */
 export function eliminarProcedimientoDefinitivo(db: Db, actor: Actor, id: number): string[] {
-  if (actor.rol !== 'admin') throw new ErrorNegocio(['Solo un administrador puede eliminar definitivamente.']);
+  if (!puedeCorregir(actor.rol)) throw new ErrorNegocio(['Solo un administrador o director puede eliminar definitivamente.']);
   return db.transaction((tx) => {
     const p = obtener(tx, id);
     if (!p.eliminadoEn) throw new ErrorNegocio(['Primero hay que enviar el procedimiento a la papelera.']);

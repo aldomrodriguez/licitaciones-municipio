@@ -37,6 +37,7 @@ const ACCIONES = {
   eliminarProcedimientoDefinitivo: actions.eliminarProcedimientoDefinitivo,
   crearUsuario: actions.crearUsuario,
   cambiarActivoUsuario: actions.cambiarActivoUsuario,
+  cambiarRolUsuario: actions.cambiarRolUsuario,
   resetearClave: actions.resetearClave,
   cambiarMiClave: actions.cambiarMiClave,
   guardarIdentidad: actions.guardarIdentidad,

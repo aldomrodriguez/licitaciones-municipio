@@ -1,6 +1,7 @@
 /**
  * Gestión de usuarios del panel. Toda mutación queda en `cambios_usuarios` con quién la hizo.
- * Los permisos (solo admin) los chequean las acciones; acá van las reglas que no dependen del rol.
+ * Los permisos (solo admin) los chequean las acciones; acá van las reglas que no dependen del rol
+ * de quien actúa.
  */
 import { randomBytes } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
@@ -8,6 +9,7 @@ import type { Db } from './db';
 import { cambiosUsuarios, usuarios, type CambioUsuario, type Usuario } from './db/schema';
 import { cerrarOtrasSesiones, cerrarSesionesDe, hashear, validarClave, verificarClave } from './auth';
 import { LimiteIntentos, textoEspera } from './limite-intentos';
+import { NOMBRE_ROL } from './estados';
 
 /** Intentos fallidos de la contraseña actual al cambiarla (una sesión robada no puede probar sin límite). */
 export const limiteCambioClave = new LimiteIntentos();
@@ -46,7 +48,7 @@ export async function crearUsuario(db: Db, actor: Quien, datos: { nombre: string
   const hash = await hashear(clave);
   db.transaction((tx) => {
     const u = tx.insert(usuarios).values({ nombre: datos.nombre, email, rol: datos.rol, hash, debeCambiarClave: true }).returning().get();
-    registrar(tx, actor, u, 'alta', datos.rol === 'admin' ? 'Administrador' : 'Compras');
+    registrar(tx, actor, u, 'alta', NOMBRE_ROL[datos.rol]);
   });
   return clave;
 }
@@ -60,6 +62,21 @@ export function cambiarActivo(db: Db, actor: Quien, usuarioId: number, activo: b
     registrar(tx, actor, u, activo ? 'reactivacion' : 'baja');
   });
   if (!activo) cerrarSesionesDe(db, usuarioId);
+}
+
+/**
+ * Cambia el rol de otro usuario. El propio no: un admin que se baja de rol por error no puede volver.
+ * Cierra sus sesiones para que el permiso nuevo rija desde el próximo ingreso.
+ */
+export function cambiarRol(db: Db, actor: Quien, usuarioId: number, rol: Usuario['rol']) {
+  if (usuarioId === actor.id) throw new ErrorUsuario('No podés cambiar tu propio rol.');
+  const u = buscar(db, usuarioId);
+  if (u.rol === rol) return;
+  db.transaction((tx) => {
+    tx.update(usuarios).set({ rol }).where(eq(usuarios.id, usuarioId)).run();
+    registrar(tx, actor, u, 'cambio_rol', `${NOMBRE_ROL[u.rol]} → ${NOMBRE_ROL[rol]}`);
+  });
+  cerrarSesionesDe(db, usuarioId);
 }
 
 export async function resetearClave(db: Db, actor: Quien, usuarioId: number): Promise<string> {
@@ -115,4 +132,5 @@ export const TEXTO_ACCION_USUARIO: Record<Accion, string> = {
   reactivacion: 'Reactivación',
   reseteo_clave: 'Contraseña restablecida',
   cambio_clave: 'Cambió su contraseña',
+  cambio_rol: 'Cambio de rol',
 };

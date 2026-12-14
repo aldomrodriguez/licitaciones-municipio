@@ -13,6 +13,7 @@ import iconoConfig from '@tabler/icons/outline/settings.svg?raw';
 import iconoMas from '@tabler/icons/outline/plus.svg?raw';
 import iconoCuenta from '@tabler/icons/outline/user-circle.svg?raw';
 import { altoPara, urlImagen } from '../../lib/configuracion';
+import { NOMBRE_ROL } from '../../lib/estados';
 
 interface Props {
   /** Etiqueta del <nav>, distinta en cada copia para que no se repita. */
@@ -106,7 +107,7 @@ const claseItem = 'relative flex items-center gap-3 rounded-md px-3 py-2.5 text-
       <span class="min-w-0 leading-tight">
         <span class="sr-only">Mi cuenta: </span>
         <span class="block truncate">{usuario.nombre}</span>
-        <span class="block text-[12px] text-white/55">{usuario.rol === 'admin' ? 'Administrador' : 'Compras'}</span>
+        <span class="block text-[12px] text-white/55">{NOMBRE_ROL[usuario.rol]}</span>
       </span>
     </a>
     <form method="post" action="/panel/salir">

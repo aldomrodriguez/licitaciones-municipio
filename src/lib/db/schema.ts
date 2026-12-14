@@ -8,7 +8,7 @@ export const usuarios = sqliteTable('usuarios', {
   nombre: text('nombre').notNull(),
   email: text('email').notNull().unique(),
   hash: text('hash').notNull(),
-  rol: text('rol', { enum: ['admin', 'compras'] }).notNull().default('compras'),
+  rol: text('rol', { enum: ['admin', 'director', 'compras'] }).notNull().default('compras'),
   activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
   /** La contraseña la generó el sistema (alta o reseteo): hay que cambiarla al entrar. */
   debeCambiarClave: integer('debe_cambiar_clave', { mode: 'boolean' }).notNull().default(false),
@@ -162,7 +162,7 @@ export const cambiosConfiguracion = sqliteTable('cambios_configuracion', {
 
 export type CambioConfiguracion = typeof cambiosConfiguracion.$inferSelect;
 
-/** Registro de cambios de usuarios: altas, bajas, reactivaciones y contraseñas. */
+/** Registro de cambios de usuarios: altas, bajas, reactivaciones, contraseñas y roles. */
 export const cambiosUsuarios = sqliteTable('cambios_usuarios', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   fecha: integer('fecha', { mode: 'timestamp_ms' }).notNull().default(ahora),
@@ -172,7 +172,7 @@ export const cambiosUsuarios = sqliteTable('cambios_usuarios', {
   /** Nombre y email del usuario afectado al momento del cambio. */
   usuarioNombre: text('usuario_nombre').notNull(),
   usuarioEmail: text('usuario_email').notNull(),
-  accion: text('accion', { enum: ['alta', 'baja', 'reactivacion', 'reseteo_clave', 'cambio_clave'] }).notNull(),
+  accion: text('accion', { enum: ['alta', 'baja', 'reactivacion', 'reseteo_clave', 'cambio_clave', 'cambio_rol'] }).notNull(),
   detalle: text('detalle'),
 });
 

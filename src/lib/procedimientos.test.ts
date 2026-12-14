@@ -278,8 +278,8 @@ describe('papelera', () => {
 
     expect(() => eliminarProcedimientoDefinitivo(db, admin, id)).toThrow(/papelera/);
     eliminarProcedimiento(db, compras, id);
-    expect(() => eliminarProcedimientoDefinitivo(db, compras, id)).toThrow(/administrador/);
-    expect(eliminarProcedimientoDefinitivo(db, admin, id)).toEqual(['uuid.pdf']);
+    expect(() => eliminarProcedimientoDefinitivo(db, compras, id)).toThrow(/administrador o director/);
+    expect(eliminarProcedimientoDefinitivo(db, { ...admin, rol: 'director' }, id)).toEqual(['uuid.pdf']);
     expect(papelera(db).procedimientos).toHaveLength(0);
   });
 });

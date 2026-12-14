@@ -5,7 +5,7 @@
  * en solo lectura con la explicación al lado; el servidor los rechaza igual.
  */
 import type { Procedimiento } from '../../lib/db/schema';
-import { ESTADOS, LISTA_TIPOS, TIPOS, motivoBloqueo, reglasEtapa, type CampoEtapa, type Estado, type Rol } from '../../lib/estados';
+import { ESTADOS, LISTA_TIPOS, TIPOS, motivoBloqueo, puedeCorregir, reglasEtapa, type CampoEtapa, type Estado, type Rol } from '../../lib/estados';
 import { aFechaInput, montoAInput } from '../../lib/formato';
 import Icono from '../ui/Icono.astro';
 import candado from '@tabler/icons/outline/lock.svg?raw';
@@ -95,8 +95,8 @@ const todoBloqueado = [...reglas.camposModalidad].every((c) => c === 'observacio
       </div>
     </div>
     {
-      edicion && rol === 'admin' && publicado && (
-        <p class="mt-3 text-[13px] text-proceso">Como administrador podés corregir número y año, pero cambia la dirección pública del procedimiento.</p>
+      edicion && puedeCorregir(rol) && publicado && (
+        <p class="mt-3 text-[13px] text-proceso">Con tu rol podés corregir número y año, pero cambia la dirección pública del procedimiento.</p>
       )
     }
     <div class="mt-5">

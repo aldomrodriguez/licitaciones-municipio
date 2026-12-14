@@ -22,7 +22,7 @@ La arquitectura, las reglas de cada etapa y las decisiones de seguridad están e
 
 - Sitio público con llamados abiertos, buscador y ficha de cada procedimiento con sus documentos.
 - Panel para Compras: carga por etapas (borrador, llamado, evaluación o trámite, cierre), invitados, ofertas, adjudicatarios y documentos, con confirmación en cada acción e historial público de cambios.
-- Usuarios con rol de administrador o de Compras, papelera y backups diarios.
+- Usuarios con tres roles (Administrador, Director de Compras y Compras), papelera y backups diarios.
 
 ## Desarrollo local
 

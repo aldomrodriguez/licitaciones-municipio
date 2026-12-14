@@ -86,9 +86,12 @@ describe('transiciones', () => {
     expect(validarTransicion(d, 'desierta', 'compras', 'No se presentaron ofertas')).toEqual([]);
   });
 
-  it('los estados finales solo los reabre un admin, con motivo', () => {
+  it('los estados finales solo los reabre un admin o un director, con motivo', () => {
     expect(transicionesPosibles('publica', 'adjudicada', 'compras')).toEqual([]);
     expect(transicionesPosibles('publica', 'adjudicada', 'admin')).toEqual([{ destino: 'evaluacion', correccion: true }]);
+    expect(transicionesPosibles('publica', 'adjudicada', 'director')).toEqual([{ destino: 'evaluacion', correccion: true }]);
+    expect(validarTransicion({ ...base, estado: 'desierta' }, 'evaluacion', 'compras', 'Error de carga')).toHaveLength(1);
+    expect(validarTransicion({ ...base, estado: 'desierta' }, 'evaluacion', 'director', 'Error de carga')).toEqual([]);
     const d = { ...base, estado: 'adjudicada' as const };
     expect(validarTransicion(d, 'evaluacion', 'admin', null)).toHaveLength(1);
     expect(validarTransicion(d, 'evaluacion', 'admin', 'Error de carga del adjudicatario')).toEqual([]);
@@ -144,6 +147,7 @@ describe('qué se puede cargar en cada etapa', () => {
     expect(reglasEtapa('publica', 'borrador', 'compras').campos.has('numero')).toBe(true);
     expect(reglasEtapa('publica', 'llamado', 'compras').campos.has('numero')).toBe(false);
     expect(reglasEtapa('publica', 'llamado', 'admin').campos.has('numero')).toBe(true);
+    expect(reglasEtapa('publica', 'llamado', 'director').campos.has('numero')).toBe(true);
   });
 
   it('cerrado solo deja observaciones', () => {

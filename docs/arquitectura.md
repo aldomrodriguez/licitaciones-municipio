@@ -31,7 +31,7 @@ El dev server de Astro 7 corre como daemon (`pnpm astro dev stop|logs`). **Las r
 
 - `src/lib/estados.ts`: **única** definición de estados, transiciones por modalidad, requisitos (fecha para abrir el llamado, adjudicatario para adjudicar, motivo para cierres) y textos de consecuencias. Si Compras cambia el circuito, se toca solo este archivo y sus tests.
 - **Reglas por etapa** (`reglasEtapa()` en `estados.ts`). Las etapas son: 0 borrador, 1 llamado, 2 ofertas abiertas (evaluación/trámite) y 3 cerrado.
-  - Cada campo tiene las etapas en que se edita. Número y año solo en borrador, salvo para un admin. Las ofertas recibidas desde la etapa 2. Cerrado solo admite observaciones.
+  - Cada campo tiene las etapas en que se edita. Número y año solo en borrador, salvo para admin o director. Las ofertas recibidas desde la etapa 2. Cerrado solo admite observaciones.
   - Los adjudicatarios se cargan solo en la etapa 2 y se publican recién en «Adjudicada».
   - Cada tipo de documento tiene una etapa mínima: no se sube un decreto en borrador, pero sí un pliego más tarde, para la carga a destiempo. Decreto de adjudicación, orden de compra y ampliación solo si está adjudicada (o en el borrador de una privada); con uno cargado no se cierra sin adjudicar.
   - Un proveedor aparece una sola vez como adjudicatario, con su monto total. Si el total supera el presupuesto oficial se avisa (al agregar, en la sección y al adjudicar), pero no se bloquea.
@@ -43,7 +43,7 @@ El dev server de Astro 7 corre como daemon (`pnpm astro dev stop|logs`). **Las r
 - `src/actions/index.ts`: Astro Actions del panel. Validan con Zod (mensajes en español) y vuelven a chequear sesión y rol; las reglas de negocio no dependen de la UI.
 - Subida de documentos: `POST /panel/api/documentos`, un archivo por pedido, para poder mostrar el progreso. Se valida extensión, tamaño (25 MB) y **firma de bytes** (un `.exe` renombrado a `.pdf` se rechaza). Los archivos se guardan como `{uuid}.{ext}` en `DATA_DIR/documentos`.
 - Descargas: `/documentos/[id]` (públicas: solo documentos públicos de procedimientos no borrador ni en la papelera) y `/panel/api/documentos/[id]` (panel: todos).
-- Borrado: siempre lógico primero (`eliminado_en`, papelera). El borrado definitivo es solo para admin y borra también el archivo del disco.
+- Borrado: siempre lógico primero (`eliminado_en`, papelera). El borrado definitivo es solo para admin o director y borra también el archivo del disco.
 - Montos en **centavos enteros**. Fechas en hora argentina (UTC-3 fija) con `formato.ts`.
 - **La fecha de apertura es solo un día, sin hora.** Se guarda al mediodía en hora argentina (`desdeFechaInput` / `aFechaInput`), y para comparar se usa `diaLocal()`, que da `AAAA-MM-DD`. Un llamado sigue abierto hasta el mismo día de la apertura inclusive.
 - **Controles propios** en `src/scripts/controles.ts`: ningún `<select>` ni selector de fecha nativo se ve en pantalla.
@@ -71,6 +71,11 @@ El dev server de Astro 7 corre como daemon (`pnpm astro dev stop|logs`). **Las r
 - Contraseñas generadas por el sistema (alta, reseteo, `crear-admin` sin `CLAVE`) son **provisorias** (`debe_cambiar_clave`): el middleware solo deja usar `/panel/cuenta`, `/panel/salir` y `cambiarMiClave` hasta cambiarla. Cambiar la propia pide la actual y cierra las otras sesiones.
 - El middleware compara rutas sin la barra final: en producción el cliente de las acciones llama a `/_actions/x/`.
 - Usuarios: toda mutación pasa por `lib/usuarios.ts` y queda en `cambios_usuarios` (se muestra en `/panel/usuarios`).
+- **Roles** (`ROLES`, `NOMBRE_ROL` y `puedeCorregir()` en `lib/estados.ts`):
+  - **Compras** carga, edita y mueve procedimientos por el circuito normal.
+  - **Director de Compras** además corrige lo publicado o cerrado: reabre estados finales (con motivo), cambia número y año ya publicados y elimina definitivamente desde la papelera. Todo chequeo de esos permisos usa `puedeCorregir()`, nunca `rol === 'admin'`.
+  - **Administrador** además gestiona usuarios (alta, baja, contraseña y rol) y la configuración del sitio (`soloAdmin` en las acciones).
+  - Nadie cambia su propio rol, y al cambiar el de otro se cierran sus sesiones. El rol es texto sin restricción en SQLite: agregar uno no requiere migración.
 - Subidas: se rechaza por `Content-Length` (413) antes de leer el cuerpo; el adaptador tiene `bodySizeLimit` de 27 MB.
 - Ningún texto, ejemplo ni validación supone un dominio de email o un municipio en particular.
 

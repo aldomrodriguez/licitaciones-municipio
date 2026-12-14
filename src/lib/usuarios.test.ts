@@ -4,7 +4,7 @@ import { crearDb, type Db } from './db';
 import { sesiones, usuarios } from './db/schema';
 import { hashear, iniciarSesion, validarSesion } from './auth';
 import { LimiteIntentos } from './limite-intentos';
-import { cambiarActivo, cambiarClavePropia, crearUsuario, ErrorUsuario, resetearClave, ultimosCambiosUsuarios } from './usuarios';
+import { cambiarActivo, cambiarClavePropia, cambiarRol, crearUsuario, ErrorUsuario, resetearClave, ultimosCambiosUsuarios } from './usuarios';
 
 let db: Db;
 const admin = { id: 0, nombre: 'Admin' };
@@ -53,6 +53,29 @@ describe('baja', () => {
     cambiarActivo(db, admin, id, false);
     expect(sesionesDe(id)).toBe(0);
     expect(ultimosCambiosUsuarios(db).filter((c) => c.accion === 'baja')).toHaveLength(1);
+  });
+});
+
+describe('cambio de rol', () => {
+  it('no se puede cambiar el propio rol', () => {
+    expect(() => cambiarRol(db, admin, admin.id, 'compras')).toThrow('tu propio rol');
+  });
+
+  it('cambia el rol, cierra sesiones y queda registrado; repetirlo no duplica el registro', async () => {
+    const clave = await crearUsuario(db, admin, { nombre: 'Ana', email: 'ana@x.gob.ar', rol: 'compras' });
+    const id = (await iniciarSesion(db, 'ana@x.gob.ar', clave))!.usuario.id;
+    cambiarRol(db, admin, id, 'director');
+    cambiarRol(db, admin, id, 'director');
+    expect(sesionesDe(id)).toBe(0);
+    expect(db.select().from(usuarios).where(eq(usuarios.id, id)).get()?.rol).toBe('director');
+    const cambios = ultimosCambiosUsuarios(db).filter((c) => c.accion === 'cambio_rol');
+    expect(cambios).toHaveLength(1);
+    expect(cambios[0]?.detalle).toBe('Compras → Director de Compras');
+  });
+
+  it('el alta de un director registra su rol', async () => {
+    await crearUsuario(db, admin, { nombre: 'Dora', email: 'dora@x.gob.ar', rol: 'director' });
+    expect(ultimosCambiosUsuarios(db)[0]?.detalle).toBe('Director de Compras');
   });
 });
 

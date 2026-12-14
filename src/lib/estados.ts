@@ -134,17 +134,34 @@ const REAPERTURA: Record<Tipo, Estado> = {
 /** Mínimo legal de proveedores invitados por modalidad. */
 export const MINIMO_INVITADOS: Record<Tipo, number> = { publica: 5, privada: 5, concurso: 3 };
 
-export type Rol = 'admin' | 'compras';
+/**
+ * Roles del panel, de mayor a menor. El director hace todo lo de los procedimientos
+ * (reabrir, corregir número y año, eliminar definitivo); el admin además gestiona
+ * usuarios y la configuración del sitio.
+ */
+export const ROLES = ['admin', 'director', 'compras'] as const;
+export type Rol = (typeof ROLES)[number];
+
+export const NOMBRE_ROL: Record<Rol, string> = {
+  admin: 'Administrador',
+  director: 'Director de Compras',
+  compras: 'Compras',
+};
+
+/** Puede corregir lo ya publicado o cerrado: reabrir, cambiar número y año, eliminar definitivo. */
+export function puedeCorregir(rol: Rol): boolean {
+  return rol === 'admin' || rol === 'director';
+}
 
 export interface Transicion {
   destino: Estado;
-  /** Corrección de un estado final: solo admin, siempre con motivo. */
+  /** Corrección de un estado final: solo admin o director, siempre con motivo. */
   correccion: boolean;
 }
 
 export function transicionesPosibles(tipo: Tipo, actual: Estado, rol: Rol): Transicion[] {
   const normales = (FLUJOS[tipo][actual] ?? []).map((destino) => ({ destino, correccion: false }));
-  if (ESTADOS[actual].final && rol === 'admin') {
+  if (ESTADOS[actual].final && puedeCorregir(rol)) {
     return [...normales, { destino: REAPERTURA[tipo], correccion: true }];
   }
   return normales;
@@ -401,8 +418,8 @@ export function reglasEtapa(tipo: Tipo, estado: Estado, rol: Rol): ReglasEtapa {
   const camposModalidad = new Set(CAMPOS_POR_TIPO[tipo]);
   const campos = new Set(
     CAMPOS_POR_TIPO[tipo].filter((c) => {
-      // Un admin puede corregir número y año aunque ya esté publicado (cambia la dirección pública).
-      if (rol === 'admin' && (c === 'numero' || c === 'anio')) return true;
+      // Admin y director pueden corregir número y año aunque ya esté publicado (cambia la dirección pública).
+      if (puedeCorregir(rol) && (c === 'numero' || c === 'anio')) return true;
       return CAMPOS_POR_ETAPA[c].some((e) => etapas.includes(e));
     }),
   );
